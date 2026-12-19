@@ -42,12 +42,15 @@ export default function HomePage() {
 
   useEffect(() => {
     let rafId = 0;
+    let previousWidth = window.innerWidth;
+    let progressBeforeResize = 0;
     const update = () => {
       rafId = 0;
       const track = trackRef.current;
       if (!track) return;
       const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
       const progress = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+      progressBeforeResize = progress;
       setScrollProgress(progress);
     };
 
@@ -55,14 +58,22 @@ export default function HomePage() {
       if (!rafId) rafId = requestAnimationFrame(update);
     };
 
+    const onResize = () => {
+      if (previousWidth !== window.innerWidth && trackRef.current) {
+        const range = trackRef.current.offsetHeight - window.innerHeight;
+        window.scrollTo({ top: progressBeforeResize * range, behavior: "instant" });
+      }
+      previousWidth = window.innerWidth;
+      onScroll();
+    };
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    window.addEventListener("resize", onResize);
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
     };
   }, []);
 
@@ -293,7 +304,7 @@ export default function HomePage() {
 
       {/* Door Click Instruction Toast for Project Rooms */}
       {inCorridor && nearProject && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-md">
+        <div className="door-hint fixed bottom-24 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-md">
           <div className="w-full p-4 rounded-2xl bg-[#0b0912]/95 border border-white/20 text-left flex items-center justify-between gap-4 shadow-2xl">
             <div>
               <div
@@ -347,9 +358,9 @@ export default function HomePage() {
           </details>
           )}
 
-          <div className="fixed bottom-3 left-3 right-3 sm:left-auto sm:bottom-6 sm:right-12 z-30 flex flex-col items-center sm:items-end gap-1.5 sm:gap-2">
+          <div className={`project-selector ${inBanquetHall ? "in-banquet" : ""} fixed bottom-3 left-3 right-3 sm:left-auto sm:bottom-6 sm:right-12 z-30 flex flex-col items-center sm:items-end gap-1.5 sm:gap-2`}>
             <div className="font-[family-name:var(--font-jetbrains-mono)] text-[9px] sm:text-[10px] tracking-[0.18em] sm:tracking-[0.22em] text-white/60 uppercase text-center sm:text-right">
-              CLICK A 3D DOOR OR ENTER PROJECT ROOM
+              Choose a project or tap a door
             </div>
             <div className="flex flex-wrap justify-center sm:justify-end gap-1.5 sm:gap-2">
               {PROJECT_ROOMS.map((proj) => (
@@ -374,7 +385,7 @@ export default function HomePage() {
       {/* Grand Hall: Magical Broom Instruction Popup + Secret Vault Controls */}
       {inBanquetHall && (
         <>
-          <div className="fixed top-28 sm:top-24 left-1/2 -translate-x-1/2 z-30 w-[94%] max-w-lg">
+          <div className="broom-card fixed top-28 sm:top-24 left-1/2 -translate-x-1/2 z-30 w-[94%] max-w-lg">
             <div className="p-4 rounded-2xl bg-[#0b0912]/95 border border-amber-400/60 shadow-[0_0_40px_rgba(212,175,55,0.28)] flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-full bg-gradient-to-br from-amber-400/25 to-purple-500/25 border border-amber-400/60 flex items-center justify-center shrink-0 animate-pulse">
@@ -405,7 +416,7 @@ export default function HomePage() {
           </div>
 
           {!hasKey && (
-            <div className="fixed bottom-20 left-6 sm:left-12 z-30 flex flex-wrap gap-2">
+            <div className="vault-action fixed bottom-20 left-6 sm:left-12 z-30 flex flex-wrap gap-2">
               {!matOpen ? (
                 <button
                   type="button"
@@ -430,7 +441,7 @@ export default function HomePage() {
 
       {/* Cloud Flight Mode HUD */}
       {inCloudFlight && (
-        <div className="fixed bottom-6 left-6 right-6 sm:left-12 sm:right-12 z-30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#0b0912]/95 border border-amber-400/50 shadow-[0_0_50px_rgba(147,51,234,0.35)]">
+        <div className="room-hud fixed bottom-6 left-6 right-6 sm:left-12 sm:right-12 z-30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#0b0912]/95 border border-amber-400/50 shadow-[0_0_50px_rgba(147,51,234,0.35)]">
           <div>
             <div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.24em] text-amber-300 uppercase flex items-center gap-2">
               <Sparkles className="w-3.5 h-3.5" />
@@ -482,7 +493,7 @@ export default function HomePage() {
 
       {/* Subtle status toast */}
       {mysteryMsg && !inSecretRoom && !inMysteryRoom && !inCloudFlight && (
-        <div className="fixed top-24 left-1/2 -translate-x-1/2 z-30 px-5 py-2.5 rounded-full bg-[#0b0912]/92 border border-amber-400/50 text-amber-200 font-[family-name:var(--font-jetbrains-mono)] text-xs shadow-xl flex items-center gap-3">
+        <div className="room-message fixed top-24 left-1/2 -translate-x-1/2 z-30 px-5 py-2.5 rounded-full bg-[#0b0912]/92 border border-amber-400/50 text-amber-200 font-[family-name:var(--font-jetbrains-mono)] text-xs shadow-xl flex items-center gap-3">
           <span>{mysteryMsg}</span>
           <button
             type="button"
@@ -496,7 +507,7 @@ export default function HomePage() {
 
       {/* Inside Secret Room Under the Mat HUD */}
       {inSecretRoom && (
-        <div className="fixed bottom-6 left-6 right-6 sm:left-12 sm:right-12 z-30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#0b0912]/92 backdrop-blur-lg border border-amber-500/45 shadow-2xl">
+        <div className="room-hud fixed bottom-6 left-6 right-6 sm:left-12 sm:right-12 z-30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#0b0912]/92 backdrop-blur-lg border border-amber-500/45 shadow-2xl">
           <div>
             <div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.24em] text-amber-400 uppercase">
               SECRET VAULT UNDER THE MAT • SCROLL TO EXPLORE
@@ -549,7 +560,7 @@ export default function HomePage() {
 
       {/* Inside Big Mystery Room HUD (Skills with Icons) */}
       {inMysteryRoom && (
-        <div className="fixed bottom-6 left-6 right-6 sm:left-12 sm:right-12 z-30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#0b0912]/92 backdrop-blur-lg border border-purple-500/45 shadow-2xl">
+        <div className="room-hud fixed bottom-6 left-6 right-6 sm:left-12 sm:right-12 z-30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#0b0912]/92 backdrop-blur-lg border border-purple-500/45 shadow-2xl">
           <div>
             <div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.24em] text-purple-400 uppercase">
               SKILLS CHAMBER UNLOCKED • SCROLL TO EXPLORE 360°
@@ -578,7 +589,7 @@ export default function HomePage() {
 
       {/* Scroll-Driven 1st Room Walkthrough Banner (with CyberGuard AI Action Buttons!) */}
       {inFirstRoomScroll && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 w-[94%] max-w-xl pointer-events-auto">
+        <div className="tour-card fixed bottom-24 left-1/2 -translate-x-1/2 z-30 w-[94%] max-w-xl pointer-events-auto">
           <div className="p-3.5 sm:p-4 rounded-2xl bg-[#0b0912]/95 border border-purple-500/55 text-center shadow-2xl">
             <div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.22em] text-purple-300 uppercase">
               PROJECT 01 • CYBERGUARD AI
@@ -600,7 +611,7 @@ export default function HomePage() {
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-[family-name:var(--font-jetbrains-mono)] text-[11px] font-bold uppercase tracking-[0.12em] hover:bg-amber-500/30 transition"
               >
                 <Sparkles className="w-3 h-3" />
-                <span>Face Sandbox Wall</span>
+                <span className="wide-label">Face Sandbox Wall</span><span className="phone-label">View wall</span>
               </button>
               <button
                 type="button"
@@ -638,13 +649,14 @@ export default function HomePage() {
 
       {/* Inside 360° Project Room HUD (with Scroll-to-Wall Sandbox Instruction) */}
       {currentProject && (
-        <div className="fixed bottom-6 left-6 right-6 sm:left-12 sm:right-12 z-30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#0b0912]/95 border border-white/15 shadow-2xl">
+        <div className="project-hud room-hud fixed bottom-6 left-6 right-6 sm:left-12 sm:right-12 z-30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#0b0912]/95 border border-white/15 shadow-2xl">
           <div>
             <div
               className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] tracking-[0.24em] uppercase"
               style={{ color: currentProject.accent }}
             >
-              Scroll inside the wall to browse · Scroll outside to turn
+              <span className="wide-label">Scroll inside the wall to browse · Scroll outside to turn</span>
+              <span className="phone-label">Swipe up or down to turn</span>
             </div>
             <h2 className="font-[family-name:var(--font-cinzel)] text-2xl font-bold text-[#f4efe6] mt-1">
               {currentProject.name}
@@ -661,7 +673,7 @@ export default function HomePage() {
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.14em] hover:bg-amber-500/30 transition"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Face Sandbox Wall</span>
+              <span className="wide-label">Face Sandbox Wall</span><span className="phone-label">View wall</span>
             </button>
             <button
               type="button"
@@ -698,24 +710,34 @@ export default function HomePage() {
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#9333ea] to-[#e11d48] text-white font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold uppercase tracking-[0.18em] hover:brightness-110 transition"
             >
               <X className="w-4 h-4" />
-              <span>Exit to Hallway</span>
+              <span className="wide-label">Exit to Hallway</span><span className="phone-label">Exit</span>
             </button>
           </div>
         </div>
       )}
 
       {showFlatSandbox && (currentProject || inFirstRoomScroll) && (
-        <div className="fixed inset-x-0 top-0 h-16 z-[70] flex items-center justify-between gap-3 bg-[#0e0b16] px-4 border-b border-white/15">
+        <div className="sandbox-bar fixed inset-x-0 top-0 h-16 z-[70] flex items-center justify-between gap-3 bg-[#0e0b16] px-4 border-b border-white/15">
           <span className="font-[family-name:var(--font-cinzel)] font-bold">
             {(currentProject ?? PROJECT_ROOMS[0]).name}
           </span>
+          {(currentProject ?? PROJECT_ROOMS[0]).liveUrl && (
+            <a
+              href={(currentProject ?? PROJECT_ROOMS[0]).liveUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="sandbox-live"
+            >
+              Live site <ExternalLink size={14} />
+            </a>
+          )}
           <button
             type="button"
             onClick={() => setShowFlatSandbox(false)}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-[#9333ea] to-[#e11d48] text-xs font-bold uppercase tracking-wider"
           >
             <X className="w-4 h-4" />
-            Back to 3D Room
+            <span className="wide-label">Back to 3D Room</span><span className="phone-label">Back</span>
           </button>
         </div>
       )}
@@ -750,7 +772,7 @@ export default function HomePage() {
       {/* Giant Scroll Track Driving the 3D Walkthrough & Cloud Flight */}
       <div
         ref={trackRef}
-        className="relative h-[560vh] w-full pointer-events-none"
+        className="manor-track relative h-[560vh] w-full pointer-events-none"
       />
     </div>
   );

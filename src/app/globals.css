@@ -121,6 +121,7 @@ html:has(.sandbox-expanded) {
   will-change: auto !important;
 }
 .sandbox-expanded .project-wall {
+  overflow: clip !important;
   width: 100% !important;
   height: 100% !important;
   transform: none !important;

@@ -32,7 +32,7 @@ export function VaultCodeModal({ onSuccess, onClose }: VaultCodeModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div className="manor-dialog fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
       <div className="w-full max-w-xs rounded-2xl bg-[#0e0a14] border border-teal-400/40 p-6 shadow-2xl">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 font-[family-name:var(--font-jetbrains-mono)] text-xs tracking-[0.2em] text-teal-300 uppercase">

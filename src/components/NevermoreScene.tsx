@@ -924,6 +924,12 @@ export function NevermoreScene({
     scene.background = new THREE.Color("#070b14");
     scene.fog = new THREE.FogExp2("#070b14", 0.008);
 
+    const compact = window.matchMedia("(max-width: 680px), (pointer: coarse), (max-height: 500px)");
+    const pixelBudget = (inside: boolean) => {
+      const maxRatio = inside ? .9 : 1.35;
+      const cap = compact.matches ? Math.sqrt((inside ? 400000 : 620000) / (window.innerWidth * window.innerHeight)) : maxRatio;
+      return Math.min(window.devicePixelRatio, maxRatio, cap);
+    };
     const getResponsiveFov = () => {
       const aspect = window.innerWidth / Math.max(1, window.innerHeight);
       if (aspect < 0.75) return 82;
@@ -939,11 +945,11 @@ export function NevermoreScene({
     );
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: window.innerWidth >= 900,
+      antialias: !compact.matches && window.innerWidth >= 900,
       powerPreference: "high-performance",
       stencil: false,
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.35));
+    renderer.setPixelRatio(pixelBudget(false));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.NoToneMapping;
     container.appendChild(renderer.domElement);
@@ -3018,7 +3024,7 @@ export function NevermoreScene({
     exteriorMoonLight.castShadow = true;
     exteriorMoonLight.position.set(-33,53,49);
     const sunShadow = exteriorMoonLight.shadow;
-    sunShadow.mapSize.set(1536,1536);
+    sunShadow.mapSize.setScalar(compact.matches ? 768 : 1536);
     Object.assign(sunShadow.camera,{left:-53,right:53,top:46,bottom:-46,near:1,far:138});
     sunShadow.camera.updateProjectionMatrix();
     sunShadow.normalBias = .055;
@@ -3092,6 +3098,7 @@ export function NevermoreScene({
     window.addEventListener("mousemove", onMouseMove);
 
     const onResize = () => {
+      renderer.setPixelRatio(pixelBudget(!!activeRoomRef.current));
       camera.fov = getResponsiveFov();
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
@@ -3139,6 +3146,7 @@ export function NevermoreScene({
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const animate = () => {
+      // Let the browser composite video and live pages independently while idle.
       if (wasExpanded && expandedRef.current) {
         animId = requestAnimationFrame(animate);
         return;
@@ -3156,7 +3164,7 @@ export function NevermoreScene({
       if (activeRoomRef.current !== lastProject) {
         lastProject = activeRoomRef.current;
         // Reduce only WebGL resolution. Live pages retain native text quality.
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, lastProject ? .9 : 1.35));
+        renderer.setPixelRatio(pixelBudget(!!lastProject));
         if (lastProject) currentProgress = liveTarget;
       }
       const scrollDiff = liveTarget - currentProgress;
@@ -3166,6 +3174,16 @@ export function NevermoreScene({
         currentProgress += scrollDiff * scrollEase;
       }
       const clamped = Math.max(0, Math.min(0.992, currentProgress));
+      // On narrow screens back away from the east wall as it comes into view.
+      // The same projection drives the iframe and the frame around it.
+      const portraitFit = 1 - THREE.MathUtils.smoothstep(camera.aspect, .48, .74);
+      const wallFit = activeRoomRef.current
+        ? portraitFit * (1 - THREE.MathUtils.smoothstep(Math.abs(clamped - .75), .012, .145)) : 0;
+      const fitZoom = 1 - wallFit * (1 - Math.min(1, camera.aspect * 1.91));
+      if (camera.zoom !== fitZoom) {
+        camera.zoom = fitZoom;
+        camera.updateProjectionMatrix();
+      }
       const isLit = lightsOnRef.current;
       const sceneTime = reducedMotion.matches ? 0 : elapsed;
       const entrance = inCloudFlightRef.current || activeRoomRef.current || inSecretRoomRef.current || inMysteryRoomRef.current
@@ -3347,7 +3365,8 @@ export function NevermoreScene({
         secretDescentT = 0;
         const c = roomCenters[roomId];
         const angle = clamped * Math.PI * 2;
-        camera.position.set(c.x + Math.sin(angle) * 2.8, c.y + 0.5, c.z + Math.cos(angle) * 2.8);
+        const radius = 2.8 + 6.6 * wallFit;
+        camera.position.set(c.x + Math.sin(angle) * radius, c.y + 0.5, c.z + Math.cos(angle) * radius);
         camera.lookAt(
           c.x - Math.sin(angle) * 5.0,
           c.y + 0.1 - mouse.y * (prevAnyCssVisible ? 0 : 0.3),
@@ -3618,7 +3637,10 @@ export function NevermoreScene({
       // Give the live site more GPU time once the room camera settles.
       // During a turn, draw both layers together without rounding camera motion.
       const settled = roomId && wallVisible && currentProgress === liveTarget;
-      if (!settled || changed || elapsed - lastRoomRender >= 1 / 12) {
+      const idlePhone = compact.matches && currentProgress === liveTarget &&
+        !mysteryOpenRef.current && !inCloud && !inSecretRoomRef.current;
+      const interval = settled ? 1 / 12 : idlePhone ? 1 / 32 : 0;
+      if (changed || elapsed - lastRoomRender >= interval) {
         renderer.render(scene, camera);
         if (anyCssVisible || changed) {
           cssRenderer.render(cssScene, camera);

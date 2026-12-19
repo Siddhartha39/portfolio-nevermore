@@ -64,7 +64,7 @@ export function PatternLockModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div className="manor-dialog fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
       <div className="w-full max-w-sm rounded-2xl bg-[#0e0a14] border border-amber-500/40 p-6 shadow-2xl">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 font-[family-name:var(--font-jetbrains-mono)] text-xs tracking-[0.2em] text-amber-400 uppercase">
@@ -92,7 +92,17 @@ export function PatternLockModal({
 
         {/* 3x3 Interactive Pattern Grid */}
         <div
-          className="relative mx-auto mt-5 w-[264px] h-[264px] rounded-xl bg-black/50 border border-white/10 select-none touch-none"
+          className="relative mx-auto mt-5 w-full max-w-[264px] aspect-square rounded-xl bg-black/50 border border-white/10 select-none touch-none"
+          onPointerMove={(event) => {
+            if (!drawing) return;
+            const bounds = event.currentTarget.getBoundingClientRect();
+            const x = (event.clientX - bounds.left) * 264 / bounds.width;
+            const y = (event.clientY - bounds.top) * 264 / bounds.height;
+            for (const [id, dot] of Object.entries(DOT_POSITIONS)) {
+              if (Math.hypot(dot.x - x, dot.y - y) < 24) addNode(Number(id));
+            }
+          }}
+          onPointerCancel={() => setDrawing(false)}
           onPointerUp={() => setDrawing(false)}
           onPointerLeave={() => setDrawing(false)}
         >
@@ -125,10 +135,8 @@ export function PatternLockModal({
                   setDrawing(true);
                   addNode(id);
                 }}
-                onPointerEnter={() => {
-                  if (drawing) addNode(id);
-                }}
-                style={{ left: pos.x - 20, top: pos.y - 20 }}
+                onClick={e => { if (e.detail === 0) addNode(id); }}
+                style={{ left: `${pos.x / 264 * 100}%`, top: `${pos.y / 264 * 100}%`, translate: "-50% -50%" }}
                 className={`absolute w-10 h-10 rounded-full flex items-center justify-center font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold transition-all ${
                   active
                     ? "bg-amber-400 text-[#050508] scale-110 shadow-[0_0_18px_rgba(251,191,36,0.75)]"
