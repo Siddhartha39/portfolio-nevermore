@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+:root {
+  --background: #050508;
+  --foreground: #f4efe6;
+  --plum: #9333ea;
+  --crimson: #e11d48;
+  --silver: #cbd5e1;
+  --candle: #d4af37;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-display: var(--font-cinzel);
+  --font-sans: var(--font-space-grotesk);
+  --font-mono: var(--font-jetbrains-mono);
+}
+
+html {
+  background-color: #050508;
+  color: #f4efe6;
+  scroll-behavior: auto;
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='M3 2 L19 13 L12 15 L9 23 Z' fill='%230b0812' stroke='%23d4af37' stroke-width='1.8' stroke-linejoin='round'/><circle cx='11.5' cy='11.5' r='1.6' fill='%23fbbf24'/></svg>") 3 2, auto;
+}
+
+body {
+  background: #050508;
+  color: #f4efe6;
+  font-family: var(--font-space-grotesk), system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+a,
+button,
+[role="button"],
+input[type="submit"],
+label,
+select {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='M4 2 L20 12 L13 15 L10 23 Z' fill='%23d4af37' stroke='%23050508' stroke-width='1.6' stroke-linejoin='round'/></svg>") 4 2, pointer;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050508;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #9333ea, #e11d48);
+  border-radius: 9999px;
+}
+
+@keyframes gothic-pulse {
+  0%, 100% {
+    box-shadow: 0 0 22px rgba(147, 51, 234, 0.35), inset 0 0 14px rgba(225, 29, 72, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 42px rgba(147, 51, 234, 0.65), inset 0 0 22px rgba(225, 29, 72, 0.3);
+  }
+}
+
+@keyframes float-slow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes caret-blink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+.gothic-glow {
+  animation: gothic-pulse 3.2s ease-in-out infinite;
+}
+
+.animate-float-slow {
+  animation: float-slow 5s ease-in-out infinite;
+}
+
+.typewriter-caret {
+  animation: caret-blink 0.9s steps(1) infinite;
+}
+
+/* Keep wheel and touch gestures inside the live page at its scroll limits. */
+html:has(.sandbox-expanded) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.project-wall {
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.project-wall iframe {
+  pointer-events: auto;
+  touch-action: auto;
+  overscroll-behavior: contain;
+}
+
+/* Flatten the CSS3D camera and wall in place to retain the browsing session. */
+.sandbox-expanded {
+  background: #050508;
+}
+.sandbox-expanded canvas {
+  visibility: hidden;
+}
+.sandbox-expanded .room-screens {
+  top: 4rem !important;
+  height: calc(100% - 4rem) !important;
+  will-change: auto !important;
+}
+.sandbox-expanded .project-wall {
+  width: 100% !important;
+  height: 100% !important;
+  transform: none !important;
+  transform-style: flat !important;
+  border: none !important;
+}
